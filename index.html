@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d1f2b">
+  <title>Croâ Express · Chats contre Chiens</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐶</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- CRAZYGAMES_SDK (remplacé par le script du SDK dans la version CrazyGames, voir tools/build.js) -->
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="pill" id="pill-time">
+        <span class="ico">⏱</span><span id="hud-time">0:00.0</span>
+        <span id="hud-best" class="sub"></span>
+      </div>
+      <div class="progress">
+        <div class="track"><div id="prog-fill"></div></div>
+        <div id="prog-marks"></div>
+        <div class="prog-goal">🏁</div>
+        <div id="prog-frog"></div>
+      </div>
+      <div class="pill" id="pill-lotus">
+        <span id="hud-lotus" class="lotus-row"></span>
+        <span id="hud-deaths" class="deaths"></span>
+      </div>
+      <button id="btn-pause" class="icon-btn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    </div>
+    <div class="meters">
+      <div class="meter" id="meter-air">
+        <div class="m-ico"><svg viewBox="0 0 24 24" class="ico-svg"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" fill="none" stroke="#2a78d0" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+        <div class="bar"><div id="bar-air" class="fill air"></div><div id="burst-mark"></div><span id="bar-air-label"></span></div>
+      </div>
+      <div class="meter" id="bar-fan-wrap">
+        <div class="m-ico" id="fan-ico"><svg viewBox="0 0 24 24" class="ico-svg"><rect x="3" y="7" width="16" height="10" rx="2" fill="#ffd23a" stroke="#1d2633" stroke-width="2"/><rect x="19" y="10" width="2.5" height="4" rx="1" fill="#1d2633"/><path d="M12 8.5l-3 4h3l-1 3 3-4h-3z" fill="#1d2633"/></svg></div>
+        <div class="bar"><div id="bar-fan" class="fill fan"></div><span id="bar-fan-label"></span></div>
+      </div>
+      <div id="hud-shield" class="hidden" data-i18n="hud.shield"></div>
+    </div>
+    <div id="hud-turbo" class="hidden">TURBO !</div>
+    <div id="hud-msg"></div>
+    <div id="hud-intro"></div>
+    <div id="hud-count"></div>
+    <div id="hud-hint"></div>
+    <div id="floaters"></div>
+    <div id="tuto" class="hidden"><div id="tuto-card"></div><div class="tuto-arrow">▼</div></div>
+  </div>
+
+  <!-- Contrôles tactiles (affichés seulement sur téléphone / tablette) -->
+  <div id="touch" class="hidden">
+    <div id="t-stick-zone"></div>
+    <div id="t-stick"><div id="t-knob"></div></div>
+    <div id="t-buttons">
+      <div class="tb big" data-t="blow"><span class="tb-ico"><svg viewBox="0 0 24 24" class="ico-svg"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></span><span data-i18n="t.blow"></span></div>
+      <div class="tb" data-t="burst"><span data-i18n="t.burst"></span></div>
+      <div class="tb" data-t="hop"><span data-i18n="t.hop"></span></div>
+      <div class="tb fanbtn" data-t="install"><span data-i18n="t.install"></span></div>
+      <div class="tb fanbtn" data-t="toggle"><span data-i18n="t.toggle"></span></div>
+    </div>
+    <div class="tb small" id="t-respawn" data-t="respawn">↺</div>
+  </div>
+
+  <!-- Écran titre -->
+  <div id="screen-title" class="screen title">
+    <div class="title-top">
+      <div class="logo">
+        <div class="logo-l1">Croâ</div>
+        <div class="logo-l2">Express</div>
+        <div class="logo-l3">Chats contre Chiens</div>
+      </div>
+      <p class="tag" data-i18n="tag"></p>
+    </div>
+    <div class="title-bottom">
+      <button id="btn-play" class="btn btn-play"></button>
+      <div class="title-row">
+        <button id="btn-levels" class="btn btn-blue"></button>
+        <button id="btn-wardrobe" class="btn btn-gold"></button>
+      </div>
+      <div class="controls keys-only" data-i18n="controls.keys"></div>
+    </div>
+    <div class="corner">
+      <button class="icon-btn opt-sound" aria-label="Son"></button>
+      <button class="icon-btn" id="btn-settings" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8z"/><circle cx="12" cy="12" r="3.4" fill="#2a78d0"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Choix du niveau -->
+  <div id="screen-levels" class="screen hidden">
+    <div class="panel-box levels-box">
+      <div class="box-head">
+        <button class="icon-btn back" data-act="backTitle" aria-label="Retour">◀</button>
+        <h2 data-i18n="lv.title"></h2>
+        <div class="lotus-total" id="lv-total"></div>
+      </div>
+      <div id="level-grid"></div>
+    </div>
+  </div>
+
+  <!-- Réglages -->
+  <div id="screen-settings" class="screen hidden">
+    <div class="panel-box settings-box">
+      <div class="box-head">
+        <button class="icon-btn back" data-act="closeSettings" aria-label="Retour">◀</button>
+        <h2 data-i18n="set.title"></h2>
+      </div>
+      <div class="settings">
+        <div class="opt"><span data-i18n="set.lang"></span><div class="seg opt-lang"></div></div>
+        <div class="opt"><span data-i18n="set.style"></span><div class="seg opt-style"></div></div>
+        <div class="opt"><span data-i18n="set.music"></span><button class="toggle opt-music">ON</button></div>
+        <div class="opt"><span data-i18n="set.sfx"></span><button class="toggle opt-sfx">ON</button></div>
+      </div>
+      <div class="ctl-help keys-only" data-i18n="controls.keys"></div>
+      <div class="ctl-help touch-only" data-i18n="controls.touch"></div>
+    </div>
+  </div>
+
+  <!-- Garde-robe -->
+  <div id="screen-wardrobe" class="screen side hidden">
+    <div class="panel-box wardrobe">
+      <div class="box-head">
+        <button class="icon-btn back" data-act="closeWardrobe" aria-label="Retour">◀</button>
+        <h2 data-i18n="wd.title"></h2>
+      </div>
+      <div class="sub" id="wd-total"></div>
+      <div class="wd-row"><h3 data-i18n="wd.raft"></h3><div class="wd-items" id="wd-raft"></div></div>
+      <div class="wd-row"><h3 data-i18n="wd.hat"></h3><div class="wd-items" id="wd-hat"></div></div>
+      <div class="wd-row"><h3 data-i18n="wd.frog"></h3><div class="wd-items" id="wd-frog"></div></div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel-box small-box">
+      <h2 data-i18n="pause.title"></h2>
+      <button class="btn btn-play" data-act="resume" data-i18n="pause.resume"></button>
+      <button class="btn btn-blue" data-act="restart" data-i18n="pause.restart"></button>
+      <button class="btn btn-grey" data-act="levels" data-i18n="pause.menu"></button>
+      <div class="settings compact">
+        <div class="opt"><span data-i18n="set.music"></span><button class="toggle opt-music">ON</button></div>
+        <div class="opt"><span data-i18n="set.sfx"></span><button class="toggle opt-sfx">ON</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrivée -->
+  <div id="screen-finish" class="screen hidden">
+    <div class="panel-box small-box finish-box">
+      <h2 data-i18n="fin.title"></h2>
+      <div id="fin-medal" class="medal-badge"></div>
+      <div id="fin-medal-name" class="medal-name"></div>
+      <div id="fin-time" class="fin-time"></div>
+      <div id="fin-record" class="record-ribbon hidden" data-i18n="fin.recordShort"></div>
+      <div id="fin-lotus" class="fin-lotus"></div>
+      <div id="fin-stats" class="sub"></div>
+      <div id="fin-unlock" class="unlock"></div>
+      <div class="buttons">
+        <button data-act="next" id="btn-next" class="btn btn-play"></button>
+        <button data-act="reward" id="btn-reward" class="btn reward-btn hidden"></button>
+        <div class="btn-pair">
+          <button data-act="restart" class="btn btn-blue" data-i18n="fin.replay"></button>
+          <button data-act="levels" class="btn btn-grey" data-i18n="fin.menu"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bloque le jeu pendant une publicité -->
+  <div id="ad-overlay" class="hidden">
+    <div><div class="spinner"></div><span data-i18n="ad.playing"></span></div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="lib/GLTFLoader.js"></script>
+  <script src="src/core.js"></script>
+  <script src="src/assets-data.js"></script>
+  <script src="src/assets.js"></script>
+  <script src="src/i18n.js"></script>
+  <script src="src/cosmetics.js"></script>
+  <script src="src/themes.js"></script>
+  <script src="src/sim.js"></script>
+  <script src="src/levels/01-rue-des-matous.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/platform.js"></script>
+  <script src="src/render.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
